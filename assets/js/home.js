@@ -5,19 +5,46 @@
   function show(i){works.forEach(function(w,j){w.classList.toggle('is-on',i===j);w.querySelector('.work-t').setAttribute('aria-expanded',i===j)});imgs.forEach(function(m,j){m.classList.toggle('is-on',i===j)})}
   works.forEach(function(w,i){var t=w.querySelector('.work-t');t.addEventListener('click',function(){show(i)});if(matchMedia('(hover:hover)').matches)t.addEventListener('mouseenter',function(){show(i)})});
   var FORMS_URL='https://script.google.com/macros/s/AKfycbwlRZ61PxBuvt7y16uaAzZpTriBbGYW25fKoYO8NwlwU3Jty1VZbDcjrjWGX8eZyGvg/exec';
-  [].forEach.call(document.querySelectorAll('form[data-static]'),function(f){
-    var kind=f.closest('.scan')?'scan':f.closest('.foot')?'newsletter':f.closest('.contact-grid')?'contact':'appointment';
+  function wire(f){
+    var kind=f.dataset.kind||(f.closest('.scan')?'scan':f.closest('.foot')?'newsletter':f.closest('.contact-grid')?'contact':'appointment');
     var trap=document.createElement('input');trap.type='text';trap.name='company';trap.tabIndex=-1;trap.autocomplete='off';trap.setAttribute('aria-hidden','true');trap.style.cssText='position:absolute;left:-9999px;width:1px;height:1px;opacity:0';f.appendChild(trap);
     f.addEventListener('submit',function(e){e.preventDefault();
       var n=f.querySelector('[data-note]')||f.parentNode.querySelector('[data-note]'),btn=f.querySelector('[type=submit]');
       var say=function(t){if(n)n.textContent=t};
       if(!f.checkValidity()){say('Please fill in the required fields with a valid email.');return}
       if(f.dataset.busy)return;f.dataset.busy='1';if(btn)btn.disabled=true;say('Sending…');
-      var d={form:kind,page:location.pathname};[].forEach.call(f.elements,function(el){var k=el.name||(el.type==='email'?'email':'');if(k)d[k]=(k==='phone'&&/^\d/.test(el.value))?"'"+el.value:el.value});
+      var d={form:kind,page:location.pathname};[].forEach.call(f.elements,function(el){var k=el.name||(el.type==='email'?'email':'');if(k==='topic'){d.subject='Get in touch: '+el.value;return}if(k)d[k]=(k==='phone'&&/^\d/.test(el.value))?"'"+el.value:el.value});
       fetch(FORMS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)})
-        .then(function(r){return r.json()}).then(function(j){if(!j||!j.ok)throw new Error('rejected');say(f.getAttribute('data-static'));f.reset()})
+        .then(function(r){return r.json()}).then(function(j){if(!j||!j.ok)throw new Error('rejected');say(f.getAttribute('data-static'));f.reset();if(f.dataset.done)f.classList.add('sent')})
         .catch(function(){say('Sorry, that did not send. Please try again in a moment.')})
-        .then(function(){delete f.dataset.busy;if(btn)btn.disabled=false})})});
+        .then(function(){delete f.dataset.busy;if(btn)btn.disabled=false})})}
+  [].forEach.call(document.querySelectorAll('form[data-static]'),wire);
+  // "Get in touch" in the navigation opens a pop-up form
+  var gitDlg=null;
+  function gitOpen(){
+    if(!gitDlg){
+      gitDlg=document.createElement('dialog');gitDlg.className='git';gitDlg.setAttribute('aria-labelledby','git-h');
+      gitDlg.innerHTML='<button class="git-x" type="button" aria-label="Close">\u00d7</button><h2 class="h2" id="git-h">Get in touch</h2><p class="git-sub">Tell us a little about your business and we\u2019ll come back with a time to talk.</p>'
+        +'<form class="form" data-kind="contact" data-done="1" data-static="Thank you. We\u2019ll be in touch soon." novalidate>'
+        +'<div class="field"><label for="git-fn">First name (required)</label><input id="git-fn" name="fname" required autocomplete="given-name"></div>'
+        +'<div class="field"><label for="git-ln">Last name (required)</label><input id="git-ln" name="lname" required autocomplete="family-name"></div>'
+        +'<div class="field"><label for="git-em">Email (required)</label><input id="git-em" name="email" type="email" required autocomplete="email"></div>'
+        +'<div class="field"><label for="git-ph">Phone</label><input id="git-ph" name="phone" type="tel" autocomplete="tel"></div>'
+        +'<div class="field full"><label for="git-tp">What do you need help with?</label><select id="git-tp" name="topic"><option>Paid ads</option><option>SEO</option><option>Website</option><option>All of the above</option><option>Something else</option></select></div>'
+        +'<div class="field full"><label for="git-ms">Message</label><textarea id="git-ms" name="message"></textarea></div>'
+        +'<div class="full"><button class="btn btn-blue" type="submit">Send message</button></div><p class="form-note" data-note aria-live="polite"></p></form>';
+      document.body.appendChild(gitDlg);wire(gitDlg.querySelector('form'));
+      gitDlg.querySelector('.git-x').addEventListener('click',function(){gitDlg.close()});
+      gitDlg.addEventListener('click',function(e){if(e.target===gitDlg)gitDlg.close()});
+      gitDlg.addEventListener('close',function(){document.documentElement.classList.remove('git-open')});
+    }
+    gitDlg.querySelector('form').classList.remove('sent');gitDlg.querySelector('[data-note]').textContent='';
+    document.body.classList.remove('menu-open');document.documentElement.classList.add('git-open');
+    if(gitDlg.showModal)gitDlg.showModal();else gitDlg.setAttribute('open','');
+    var first=gitDlg.querySelector('input');if(first)first.focus();
+  }
+  [].forEach.call(document.querySelectorAll('.top .nav'),function(n){var a=document.createElement('a');a.className='nav-git';a.href='contact.html';a.textContent='Get in touch';n.appendChild(a)});
+  [].forEach.call(document.querySelectorAll('.top>a.btn,.top .nav-git'),function(a){a.setAttribute('aria-haspopup','dialog');a.addEventListener('click',function(e){if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();e.stopImmediatePropagation();gitOpen()},true)});
 })();
 (function(){
   var d=document,root=d.documentElement;
