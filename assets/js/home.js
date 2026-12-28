@@ -44,7 +44,7 @@
     var first=gitDlg.querySelector('input');if(first)first.focus();
   }
   [].forEach.call(document.querySelectorAll('.top .nav'),function(n){var a=document.createElement('a');a.className='nav-git';a.href='contact.html';a.textContent='Get in touch';n.appendChild(a)});
-  [].forEach.call(document.querySelectorAll('.top>a.btn,.top .nav-git'),function(a){a.setAttribute('aria-haspopup','dialog');a.addEventListener('click',function(e){if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();e.stopImmediatePropagation();gitOpen()},true)});
+  [].filter.call(document.querySelectorAll('a'),function(a){return /^get in touch/i.test(a.textContent.trim())&&!a.closest('.foot')}).forEach(function(a){a.setAttribute('aria-haspopup','dialog');a.addEventListener('click',function(e){if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();e.stopImmediatePropagation();gitOpen()},true)});
 })();
 (function(){
   var d=document,root=d.documentElement;
