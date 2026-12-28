@@ -13,7 +13,7 @@
       var say=function(t){if(n)n.textContent=t};
       if(!f.checkValidity()){say('Please fill in the required fields with a valid email.');return}
       if(f.dataset.busy)return;f.dataset.busy='1';if(btn)btn.disabled=true;say('Sending…');
-      var d={form:kind,page:location.pathname};[].forEach.call(f.elements,function(el){var k=el.name||(el.type==='email'?'email':'');if(k)d[k]=el.value});
+      var d={form:kind,page:location.pathname};[].forEach.call(f.elements,function(el){var k=el.name||(el.type==='email'?'email':'');if(k)d[k]=(k==='phone'&&/^\d/.test(el.value))?"'"+el.value:el.value});
       fetch(FORMS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)})
         .then(function(r){return r.json()}).then(function(j){if(!j||!j.ok)throw new Error('rejected');say(f.getAttribute('data-static'));f.reset()})
         .catch(function(){say('Sorry, that did not send. Please try again in a moment.')})
