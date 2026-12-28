@@ -7,13 +7,13 @@
   var FORMS_URL='https://script.google.com/macros/s/AKfycbynoQb8F4c137PdLcXtr7YjKEm5aPyCAAL40qS6Gs1qzuziW_zGLxndWBSbA54tym5s/exec';
   function wire(f){
     var kind=f.dataset.kind||(f.closest('.scan')?'scan':f.closest('.foot')?'newsletter':f.closest('.contact-grid')?'contact':'appointment');
-    var trap=document.createElement('input');trap.type='text';trap.name='company';trap.tabIndex=-1;trap.autocomplete='off';trap.setAttribute('aria-hidden','true');trap.style.cssText='position:absolute;left:-9999px;width:1px;height:1px;opacity:0';f.appendChild(trap);
+    var trap=document.createElement('input');trap.type='text';trap.name='ius_hp_'+Math.random().toString(36).slice(2,8);trap.className='hp';trap.setAttribute('data-hp','1');trap.tabIndex=-1;trap.autocomplete='one-time-code';trap.setAttribute('aria-hidden','true');trap.style.cssText='position:absolute;left:-9999px;width:1px;height:1px;opacity:0';f.appendChild(trap);
     f.addEventListener('submit',function(e){e.preventDefault();
       var n=f.querySelector('[data-note]')||f.parentNode.querySelector('[data-note]'),btn=f.querySelector('[type=submit]');
       var say=function(t){if(n)n.textContent=t};
       if(!f.checkValidity()){say('Please fill in the required fields with a valid email.');return}
       if(f.dataset.busy)return;f.dataset.busy='1';if(btn)btn.disabled=true;say('Sending…');
-      var d={form:kind,page:location.pathname};[].forEach.call(f.elements,function(el){var k=el.name||(el.type==='email'?'email':'');if(k==='topic'){d.subject='Get in touch: '+el.value;return}if(k)d[k]=(k==='phone'&&/^\d/.test(el.value))?"'"+el.value:el.value});
+      var d={form:kind,page:location.pathname};[].forEach.call(f.elements,function(el){if(el.getAttribute('data-hp')){if(el.value)d.company=el.value;return}var k=el.name||(el.type==='email'?'email':'');if(k==='topic'){d.subject='Get in touch: '+el.value;return}if(k)d[k]=(k==='phone'&&/^\d/.test(el.value))?"'"+el.value:el.value});
       fetch(FORMS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)})
         .then(function(r){return r.json()}).then(function(j){if(!j||!j.ok)throw new Error('rejected');say(f.getAttribute('data-static'));f.reset();if(f.dataset.done)f.classList.add('sent')})
         .catch(function(){say('Sorry, that did not send. Please try again in a moment.')})
