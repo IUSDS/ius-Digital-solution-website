@@ -4,13 +4,26 @@
   var works=[].slice.call(document.querySelectorAll('.work')),imgs=[].slice.call(document.querySelectorAll('.works-media img'));
   function show(i){works.forEach(function(w,j){w.classList.toggle('is-on',i===j);w.querySelector('.work-t').setAttribute('aria-expanded',i===j)});imgs.forEach(function(m,j){m.classList.toggle('is-on',i===j)})}
   works.forEach(function(w,i){var t=w.querySelector('.work-t');t.addEventListener('click',function(){show(i)});if(matchMedia('(hover:hover)').matches)t.addEventListener('mouseenter',function(){show(i)})});
-  [].forEach.call(document.querySelectorAll('form[data-static]'),function(f){f.addEventListener('submit',function(e){e.preventDefault();var n=f.querySelector('[data-note]')||f.parentNode.querySelector('[data-note]');if(!f.checkValidity()){if(n)n.textContent='Please fill in the required fields with a valid email.';return}if(n)n.textContent=f.getAttribute('data-static');f.reset()})});
+  var FORMS_URL='https://script.google.com/macros/s/AKfycbwlRZ61PxBuvt7y16uaAzZpTriBbGYW25fKoYO8NwlwU3Jty1VZbDcjrjWGX8eZyGvg/exec';
+  [].forEach.call(document.querySelectorAll('form[data-static]'),function(f){
+    var kind=f.closest('.scan')?'scan':f.closest('.foot')?'newsletter':f.closest('.contact-grid')?'contact':'appointment';
+    var trap=document.createElement('input');trap.type='text';trap.name='company';trap.tabIndex=-1;trap.autocomplete='off';trap.setAttribute('aria-hidden','true');trap.style.cssText='position:absolute;left:-9999px;width:1px;height:1px;opacity:0';f.appendChild(trap);
+    f.addEventListener('submit',function(e){e.preventDefault();
+      var n=f.querySelector('[data-note]')||f.parentNode.querySelector('[data-note]'),btn=f.querySelector('[type=submit]');
+      var say=function(t){if(n)n.textContent=t};
+      if(!f.checkValidity()){say('Please fill in the required fields with a valid email.');return}
+      if(f.dataset.busy)return;f.dataset.busy='1';if(btn)btn.disabled=true;say('Sending…');
+      var d={form:kind,page:location.pathname};[].forEach.call(f.elements,function(el){var k=el.name||(el.type==='email'?'email':'');if(k)d[k]=el.value});
+      fetch(FORMS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)})
+        .then(function(r){return r.json()}).then(function(j){if(!j||!j.ok)throw new Error('rejected');say(f.getAttribute('data-static'));f.reset()})
+        .catch(function(){say('Sorry, that did not send. Please try again in a moment.')})
+        .then(function(){delete f.dataset.busy;if(btn)btn.disabled=false})})});
 })();
 (function(){
   var d=document,root=d.documentElement;
   if(matchMedia('(prefers-reduced-motion:reduce)').matches||!('IntersectionObserver' in window))return;
   root.classList.add('js');
-  var groups=['.svc-cards>*','.ai-grid>*','.why>*','.principles>*','.pills>*','.cards2>*','.caps>*','.bento>*','.steps>*','.offer>*','.quotes>*','.stats>*','.logo-row>*','.partners>*','.work','.acc details','.follow-links>*','.side>*','.flow>*','.ruled>*','.tiles>*','.chips>*','.phones>*','.hero-stats>*','.lines>*','.checks>*','.pic-col>*'];
+  var groups=['.svc-cards>*','.ai-grid>*','.why>*','.principles>*','.pills>*','.cards2>*','.caps>*','.bento>*','.steps>*','.offer>*','.quotes>*','.stats>*','.logo-row>*','.partners>*','.work','.acc details','.follow-links>*','.side>*','.flow>*','.ruled>*','.tiles>*','.chips>*','.phones>*','.hero-stats>*','.lines>*','.checks>*','.pic-col>*','.tri>*','.chats>*','.acct>*','.clients li'];
   var singles=['.head-c','.ai-note','.head-s>*','.svc-side>*','.band-copy>*','.voices-grid>div:first-child>*','.book-grid>div:first-child>*','.form','.works-media','.acc-img','.cta-card>div>*','.follow>h2,.follow>p','.foot-top>*','.featured p','.page-head+.contact-grid .form','.bigquote .wrap>*','.duo','.mosaic','.shot','.dash','.lp-state','.center','.side-pic','.pic-split>.statement'];
   groups.forEach(function(s){var seen=new Map();[].forEach.call(d.querySelectorAll(s),function(e){var p=e.parentNode,i=seen.get(p)||0;seen.set(p,i+1);e.classList.add('rv');e.style.setProperty('--d',Math.min(i,7))})});
   singles.forEach(function(s){[].forEach.call(d.querySelectorAll(s),function(e,i){if(!e.classList.contains('rv')){e.classList.add('rv');e.style.setProperty('--d',Array.prototype.indexOf.call(e.parentNode.children,e)%4)}})});
